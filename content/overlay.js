@@ -7,8 +7,10 @@
   });
 
   const COLORS = ["#ef4444", "#facc15", "#3b82f6", "#22c55e", "#111827", "#ffffff"];
-  const LASER_HOLD_GRACE_MS = 2000; // how long to wait after pen-up before fading
+  const LASER_HOLD_GRACE_MS = 1500; // how long to wait after pen-up before fading
   const LASER_FADE_MS = 400; // duration of the fade-out animation itself
+  const LASER_COLOR = "#ff1a1a"; // punchier, more saturated red than the old #ff3b30
+  const LASER_HEAD_COLOR = "#ff8066"; // brighter core for the head dot
 
   function showOverlay(dataUrl) {
     closeOverlay(); // discard any previous session before starting a fresh one
@@ -21,7 +23,7 @@
       tool: "pen",
       color: COLORS[0],
       strokes: [], // {tool, color, points:[{x,y}]}
-      laserPoints: [], // {x,y}
+      laserStrokes: [], // array of point arrays — each pen-down starts a new one
       laserActive: false, // pointer currently down with the laser tool
       laserRafId: null,
       laserFadeTimeout: null,
@@ -69,7 +71,7 @@
       },
       onClear: () => {
         state.strokes = [];
-        state.laserPoints = [];
+        state.laserStrokes = [];
         state.laserActive = false;
         if (state.laserFadeTimeout) clearTimeout(state.laserFadeTimeout);
         state.laserFadeTimeout = null;
@@ -150,53 +152,60 @@
       }
     }
 
-    // Draws the whole laser trail as a single smoothed path (no per-point
-    // "beads"), plus a bright head dot at the current position. `alphaMul`
-    // scales the whole thing, used to fade it out after pen-up.
+    // Draws every laser stroke as its own smoothed path (no per-point
+    // "beads", and no line connecting separate pen-down segments), plus a
+    // bright head dot at the very latest point. `alphaMul` scales the
+    // whole thing, used to fade it out after pen-up.
     function renderLaser(alphaMul) {
       laserCtx.clearRect(0, 0, vw, vh);
-      const pts = state.laserPoints;
-      if (pts.length === 0 || alphaMul <= 0) return;
+      const strokes = state.laserStrokes;
+      if (strokes.length === 0 || alphaMul <= 0) return;
 
-      laserCtx.save();
-      laserCtx.globalAlpha = alphaMul;
-      laserCtx.strokeStyle = "#ff3b30";
-      laserCtx.lineWidth = 6;
-      laserCtx.lineCap = "round";
-      laserCtx.lineJoin = "round";
-      laserCtx.shadowColor = "#ff3b30";
-      laserCtx.shadowBlur = 14;
+      for (const pts of strokes) {
+        if (pts.length === 0) continue;
+        laserCtx.save();
+        laserCtx.globalAlpha = alphaMul;
+        laserCtx.strokeStyle = LASER_COLOR;
+        laserCtx.lineWidth = 6;
+        laserCtx.lineCap = "round";
+        laserCtx.lineJoin = "round";
+        laserCtx.shadowColor = LASER_COLOR;
+        laserCtx.shadowBlur = 20;
 
-      if (pts.length === 1) {
-        laserCtx.beginPath();
-        laserCtx.arc(pts[0].x, pts[0].y, 3, 0, Math.PI * 2);
-        laserCtx.fillStyle = "#ff3b30";
-        laserCtx.fill();
-      } else {
-        // Quadratic-curve through midpoints for a smooth continuous line
-        // even when consecutive samples are far apart from a fast swipe.
-        laserCtx.beginPath();
-        laserCtx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < pts.length - 1; i++) {
-          const mx = (pts[i].x + pts[i + 1].x) / 2;
-          const my = (pts[i].y + pts[i + 1].y) / 2;
-          laserCtx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+        if (pts.length === 1) {
+          laserCtx.beginPath();
+          laserCtx.arc(pts[0].x, pts[0].y, 3, 0, Math.PI * 2);
+          laserCtx.fillStyle = LASER_COLOR;
+          laserCtx.fill();
+        } else {
+          // Quadratic-curve through midpoints for a smooth continuous line
+          // even when consecutive samples are far apart from a fast swipe.
+          laserCtx.beginPath();
+          laserCtx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length - 1; i++) {
+            const mx = (pts[i].x + pts[i + 1].x) / 2;
+            const my = (pts[i].y + pts[i + 1].y) / 2;
+            laserCtx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+          }
+          laserCtx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+          laserCtx.stroke();
         }
-        laserCtx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
-        laserCtx.stroke();
+        laserCtx.restore();
       }
-      laserCtx.restore();
 
-      const head = pts[pts.length - 1];
-      laserCtx.save();
-      laserCtx.globalAlpha = alphaMul;
-      laserCtx.fillStyle = "#ff6a5c";
-      laserCtx.shadowColor = "#ff3b30";
-      laserCtx.shadowBlur = 16;
-      laserCtx.beginPath();
-      laserCtx.arc(head.x, head.y, 6, 0, Math.PI * 2);
-      laserCtx.fill();
-      laserCtx.restore();
+      const lastStroke = strokes[strokes.length - 1];
+      const head = lastStroke[lastStroke.length - 1];
+      if (head) {
+        laserCtx.save();
+        laserCtx.globalAlpha = alphaMul;
+        laserCtx.fillStyle = LASER_HEAD_COLOR;
+        laserCtx.shadowColor = LASER_COLOR;
+        laserCtx.shadowBlur = 24;
+        laserCtx.beginPath();
+        laserCtx.arc(head.x, head.y, 6, 0, Math.PI * 2);
+        laserCtx.fill();
+        laserCtx.restore();
+      }
     }
 
     // Called on pen-up: wait LASER_HOLD_GRACE_MS untouched, then fade the
@@ -213,7 +222,7 @@
             state.laserRafId = requestAnimationFrame(tick);
           } else {
             state.laserRafId = null;
-            state.laserPoints = [];
+            state.laserStrokes = [];
             laserCtx.clearRect(0, 0, vw, vh);
           }
         };
@@ -259,9 +268,9 @@
       commitActiveTextIfAny();
 
       if (state.tool === "laser") {
-        cancelLaserFade(); // resume the existing trail instead of restarting it
+        cancelLaserFade(); // keep existing strokes visible instead of restarting the trail
         state.laserActive = true;
-        state.laserPoints.push(pt);
+        state.laserStrokes.push([pt]); // new pen-down = new segment, never joined to the last one
         renderLaser(1);
         root.setPointerCapture(e.pointerId);
         return;
@@ -282,7 +291,8 @@
       const list = events && events.length ? events : [e];
 
       if (state.tool === "laser" && state.laserActive) {
-        for (const ev of list) state.laserPoints.push(localPoint(ev));
+        const current = state.laserStrokes[state.laserStrokes.length - 1];
+        for (const ev of list) current.push(localPoint(ev));
         renderLaser(1);
         return;
       }
