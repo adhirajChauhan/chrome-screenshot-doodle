@@ -1,0 +1,125 @@
+#sd-root {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  overflow: hidden;
+  cursor: crosshair;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+#sd-root img,
+#sd-root canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#sd-bg {
+  object-fit: fill;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+#sd-draw-canvas,
+#sd-laser-canvas {
+  pointer-events: none;
+}
+
+#sd-text-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.sd-text-node {
+  position: absolute;
+  min-width: 20px;
+  min-height: 1.4em;
+  padding: 2px 4px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  outline: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+  cursor: text;
+}
+
+.sd-text-node.sd-editing {
+  outline: 1px dashed rgba(0, 0, 0, 0.4);
+  background: rgba(255, 255, 255, 0.15);
+}
+
+#sd-toolbar {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(32, 33, 36, 0.92);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  cursor: default;
+}
+
+.sd-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #e8eaed;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sd-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sd-btn.sd-active {
+  background: #8ab4f8;
+  color: #202124;
+}
+
+.sd-sep {
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.2);
+  margin: 0 4px;
+}
+
+.sd-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.sd-swatch.sd-active {
+  border-color: #fff;
+}
+
+#sd-hint {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(32, 33, 36, 0.85);
+  color: #e8eaed;
+  font-size: 12px;
+  cursor: default;
+}

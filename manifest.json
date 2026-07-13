@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Screenshot Doodle",
+  "version": "1.0.0",
+  "description": "Capture the current view with a hotkey and draw, write, highlight, or laser-point over it. Nothing is ever saved — it's gone when you close it.",
+  "permissions": ["activeTab", "scripting", "commands"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Screenshot Doodle (Alt+Shift+S)"
+  },
+  "commands": {
+    "capture-and-doodle": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Capture current view and open doodle overlay"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
