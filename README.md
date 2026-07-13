@@ -1,6 +1,6 @@
 # Screenshot Doodle
 
-A Chrome extension for quickly marking up your screen — like a whiteboard over
+A Chrome extension for quickly marking up your screen, like a whiteboard over
 any webpage.
 
 ## What it does
